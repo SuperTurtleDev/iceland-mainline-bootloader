@@ -142,7 +142,7 @@ ReadCase (
   STATIC CONST CHAR8               *Names[] = {
     "discovery",        "bootnext",  "order-fallback",     "skip-invalid-inactive",
     "bootnext-missing", "esp-scope", "osindications-menu", "nv-discovery", "nv-bootnext",
-    "return-menu", "failure-menu"
+    "return-menu", "failure-menu", "osindications-fastboot", "osindications-fastboot-setup"
   };
 
   ZeroMem (Context, sizeof (*Context));
@@ -330,6 +330,12 @@ Seed (
     case CASE_MENU:
       // Bit zero requests firmware UI. Bit three must survive consumption.
       Indications = 0x9;
+      TestStatus (gRT->SetVariable (L"OsIndications", &gEfiGlobalVariableGuid, TEST_NV_ATTR, sizeof (Indications), &Indications), L"seed OsIndications");
+      break;
+    case CASE_FASTBOOT:
+    case CASE_FASTBOOT_SETUP:
+      // Bit 63 requests fastboot, alone or alongside the firmware UI request.
+      Indications = 0x8000000000000008ULL | (Context->Case == CASE_FASTBOOT_SETUP ? 0x1 : 0x0);
       TestStatus (gRT->SetVariable (L"OsIndications", &gEfiGlobalVariableGuid, TEST_NV_ATTR, sizeof (Indications), &Indications), L"seed OsIndications");
       break;
     default:

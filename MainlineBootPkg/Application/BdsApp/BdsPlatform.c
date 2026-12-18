@@ -24,8 +24,12 @@
 #include <Library/UefiRuntimeServicesTableLib.h>
 #include <Protocol/SimpleTextIn.h>
 
+// Vendor-defined; the UEFI specification assigns no meaning to this bit.
+#define OS_INDICATIONS_BOOT_TO_FASTBOOT  0x8000000000000000ULL
+
 STATIC BOOLEAN  mInitialized;
 STATIC BOOLEAN  mSetupRequested;
+STATIC BOOLEAN  mFastbootRequested;
 
 STATIC
 BOOLEAN
@@ -84,6 +88,7 @@ BdsConsumeOsIndications (
 {
   EFI_STATUS  Status;
   UINT64      Indications;
+  UINT64      Served;
   UINTN       Size;
 
   Size   = sizeof (Indications);
@@ -106,13 +111,24 @@ BdsConsumeOsIndications (
     return EFI_COMPROMISED_DATA;
   }
 
-  if ((Indications & EFI_OS_INDICATIONS_BOOT_TO_FW_UI) == 0) {
+  Served = 0;
+  if ((Indications & EFI_OS_INDICATIONS_BOOT_TO_FW_UI) != 0) {
+    BdsRequestMenu ();
+    mSetupRequested = TRUE;
+    Served         |= EFI_OS_INDICATIONS_BOOT_TO_FW_UI;
+  }
+
+  if ((Indications & OS_INDICATIONS_BOOT_TO_FASTBOOT) != 0) {
+    BdsRequestMenu ();
+    mFastbootRequested = TRUE;
+    Served            |= OS_INDICATIONS_BOOT_TO_FASTBOOT;
+  }
+
+  if (Served == 0) {
     return EFI_SUCCESS;
   }
 
-  BdsRequestMenu ();
-  mSetupRequested = TRUE;
-  Indications &= ~((UINT64)EFI_OS_INDICATIONS_BOOT_TO_FW_UI);
+  Indications &= ~Served;
   return gRT->SetVariable (
                 L"OsIndications",
                 &gEfiGlobalVariableGuid,
@@ -190,12 +206,16 @@ PlatformBdsInit (
     return EFI_NOT_READY;
   }
 
-  if (!mSetupRequested) {
+  if (!mSetupRequested && !mFastbootRequested) {
     SfbShowEnteringMenu ();
   }
 
   while (TRUE) {
-    if (mSetupRequested) {
+    if (mFastbootRequested) {
+      // Served ahead of Setup and the Boot Menu; those follow once fastboot returns.
+      mFastbootRequested = FALSE;
+      Action             = BdsMenuFastboot;
+    } else if (mSetupRequested) {
       mSetupRequested = FALSE;
       if (BdsRunSetup ()) {
         Action = BdsMenuFastboot;

@@ -53,7 +53,11 @@ order; malformed options are skipped rather than silently deleted.
 Hold Volume Up during the one-second entry window to open **UEFI Boot Menu**.
 `PlatformBdsInit()` also consumes `OsIndications` bit `0x1` (`BOOT_TO_FW_UI`),
 clearing that bit while preserving unrelated requests and entering **BIOS Setup**
-directly. Boot Menu offers standard boot options and a BIOS Setup entry. Setup contains **Boot Order**, **Boot Entries**,
+directly. Bit `63` (`0x8000000000000000`) is a vendor-defined one-shot request to
+reboot into fastboot; the UEFI specification assigns it no meaning. It is cleared
+the same way and fastboot starts before any menu. When fastboot returns, the Boot
+Menu follows; if bit `0x1` was requested as well, it is cleared too and BIOS Setup
+follows instead. Boot Menu offers standard boot options and a BIOS Setup entry. Setup contains **Boot Order**, **Boot Entries**,
 the file browser, USB mass-storage export and fastboot. Boot Order membership is
 separate from Boot#### existence; removing membership does not delete the option.
 Boot Entries includes orphan options, active-state control, one-shot BootNext,
@@ -169,6 +173,7 @@ See [QEMU test instructions](MainlineBootPkg/Tests/BdsApp/README.md). The test r
 replaces QEMU's standard BDS with a fixed-entry test driver before running
 BdsApp, so the outer firmware never consumes BootNext or scans boot options.
 The suite covers ESP discovery, boot ordering, persistence, setup navigation,
-return/failure-to-menu behavior and production variable command parsing against
-real UEFI runtime services. Qualcomm USB transfer and board-specific memory
-protocol behavior require hardware; stock QEMU does not provide those protocols.
+OsIndications setup and fastboot requests, return/failure-to-menu behavior and
+production variable command parsing against real UEFI runtime services. Qualcomm USB
+transfer and board-specific memory protocol behavior require hardware; stock QEMU
+does not provide those protocols.

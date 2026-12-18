@@ -101,6 +101,7 @@ PayloadEntry (
   EFI_DEVICE_PATH_PROTOCOL     *Node;
   CHAR16                       *ExpectedFile;
   UINT64                       Indications;
+  UINT64                       Seeded;
   TEST_SNAPSHOT                Snapshot;
   TEST_SNAPSHOT                *Persisted;
 
@@ -192,11 +193,26 @@ PayloadEntry (
   }
 
   FreePool (Order);
-  if (Context->Case == CASE_MENU) {
+  // Each case seeds its request bits together with bit three, an unrelated
+  // request that must survive the consumption of the others.
+  Seeded = 0;
+  switch (Context->Case) {
+    case CASE_MENU:
+      Seeded = 0x9;
+      break;
+    case CASE_FASTBOOT:
+      Seeded = 0x8000000000000008ULL;
+      break;
+    case CASE_FASTBOOT_SETUP:
+      Seeded = 0x8000000000000009ULL;
+      break;
+  }
+
+  if (Seeded != 0) {
     Size = sizeof (Indications);
     TestStatus (gRT->GetVariable (L"OsIndications", &gEfiGlobalVariableGuid, &Attributes, &Size, &Indications), L"remaining OsIndications");
-    TestRequire ((BOOLEAN)(Size == sizeof (Indications) && Attributes == TEST_NV_ATTR && Indications == 0x8), L"only OsIndications firmware-UI bit cleared");
-    Print (L"BDSTEST OsIndications: 0x9 -> 0x8\n");
+    TestRequire ((BOOLEAN)(Size == sizeof (Indications) && Attributes == TEST_NV_ATTR && Indications == 0x8), L"only requested OsIndications bits cleared");
+    Print (L"BDSTEST OsIndications: 0x%Lx -> 0x%Lx\n", Seeded, Indications);
   }
 
   if ((Context->Case == CASE_NV) || (Context->Case == CASE_NV_NEXT)) {

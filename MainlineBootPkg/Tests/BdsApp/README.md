@@ -73,6 +73,8 @@ A direct firmware fallback cannot satisfy these assertions.
 | bootnext-missing | Delete missing BootNext and continue without reusing its reserved number. |
 | esp-scope | Register exactly two ESPs, excluding the visible non-ESP FAT partition. |
 | osindications-menu | `0x9` enters BIOS Setup directly; actual key navigation opens Boot Order/Entries and Boot Menu; only `0x1` is consumed. |
+| osindications-fastboot | `0x8000000000000008`: bit 63 starts fastboot before any menu; only bit 63 is consumed, then Boot Menu and Continue Boot. |
+| osindications-fastboot-setup | `0x8000000000000009`: fastboot runs first and BIOS Setup follows directly; bits 63 and `0x1` are both consumed. |
 | nv-discovery | Across two QEMU processes, BootOrder/Boot#### persist and no duplicate is added. |
 | nv-bootnext | BootNext deletion persists; next process executes BootOrder. |
 | return-menu | A successful child returns; BdsApp stays in Boot Menu and responds to Power Off. |
@@ -81,6 +83,11 @@ A direct firmware fallback cannot satisfy these assertions.
 The two persistence cases reuse only their own VARS file. Every other case starts
 with an independent VARS copy. UI navigation uses real serial Up/Down/Enter and
 synchronizes on complete input footers; no menu functions are mocked.
+
+Stock QEMU has no USB device protocol, so in the two fastboot cases
+`FastbootInitialize()` returns as soon as it is entered. They prove the request
+is consumed, that fastboot is entered ahead of every menu exactly once, and
+which screen follows its return; the USB transport itself needs target hardware.
 
 Every successful assertion payload also invokes the production
 `UefiVariableCommandsLib` against AAVMF runtime services. It checks integer

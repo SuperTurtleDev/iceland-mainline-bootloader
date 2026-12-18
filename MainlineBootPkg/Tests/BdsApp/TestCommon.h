@@ -42,6 +42,8 @@
 #define CASE_NV_NEXT    9
 #define CASE_RETURN_MENU 10
 #define CASE_FAILURE_MENU 11
+#define CASE_FASTBOOT       12
+#define CASE_FASTBOOT_SETUP 13
 
 typedef struct {
   UINT32    Magic;

@@ -20,8 +20,9 @@ import pexpect
 CASES = (
     "discovery", "bootnext", "order-fallback", "skip-invalid-inactive",
     "bootnext-missing", "esp-scope", "osindications-menu", "nv-discovery", "nv-bootnext",
-    "return-menu", "failure-menu",
+    "return-menu", "failure-menu", "osindications-fastboot", "osindications-fastboot-setup",
 )
+FASTBOOT_CASES = ("osindications-fastboot", "osindications-fastboot-setup")
 ESP = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
 DATA = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
 PART_GUIDS = [f"11111111-2222-4333-8444-55555555555{i}" for i in (1, 2, 3)]
@@ -155,7 +156,7 @@ class Runner:
                         raise AssertionError("OsIndications did not enter BIOS Setup directly")
                     if "Boot Entries >" not in text or "Boot Order >" not in text:
                         raise AssertionError("BIOS Setup lacks boot variable menus")
-                    for _ in range(3):
+                    for _ in range(2):
                         screen("\x1b[B")
                     screen("\r", "First entry is tried first.")
                     screen("\r", "Remove from Boot Order (keep entry)")
@@ -163,7 +164,7 @@ class Runner:
                     screen("\r", "First entry is tried first.")
                     screen("\x1b[A", "Back")
                     screen("\r", "BIOS Setup")
-                    for _ in range(4):
+                    for _ in range(3):
                         screen("\x1b[B")
                     screen("\r", "All valid Boot#### entries, including entries outside BootOrder.")
                     screen("\x1b[A", "Back")
@@ -177,6 +178,38 @@ class Runner:
                     screen("\x1b[A", "Back")
                     screen("\r", "UEFI Boot Menu")
                     screen("\x1b[B", "Continue Boot")
+                    actions.append({"key": "Enter", "expect": f"BDSTEST PASS: {case} phase={phase}"})
+                    child.send("\r")
+                if case in FASTBOOT_CASES:
+                    # OsIndications bit 63 starts fastboot before any menu. QEMU has
+                    # no USB device protocol, so FastbootInitialize() returns at once;
+                    # its failure report and the config-container remount report
+                    # each hold the screen for a key.
+                    text = expect("Press power to continue.")
+                    if "FASTBOOT MODE" not in text or "Fastboot returned" not in text:
+                        raise AssertionError("OsIndications bit 63 did not start fastboot first")
+                    if "UEFI Boot Menu" in text or "Entering Boot Menu" in text:
+                        raise AssertionError("a menu preceded the requested fastboot")
+                    actions.append({"key": "Enter", "expect": "Fastboot returned"})
+                    child.send("\r")
+                    text = expect("Press power to continue.")
+                    if "FAT configuration container unavailable" not in text:
+                        raise AssertionError(f"unexpected report after fastboot: {text!r}")
+                    actions.append({"key": "Enter", "expect": "FAT configuration container unavailable"})
+                    child.send("\r")
+                    if case == "osindications-fastboot-setup":
+                        # Firmware UI requested alongside bit 63 is served once
+                        # fastboot returns, without the Boot Menu in between.
+                        text = screen(required="BIOS Setup")
+                        if "UEFI Boot Menu" in text or "Entering Boot Menu" in text:
+                            raise AssertionError("Boot Menu came between fastboot and the requested BIOS Setup")
+                        screen("\x1b[A", ">   Back")
+                        screen("\r", "UEFI Boot Menu")
+                    else:
+                        screen(required="UEFI Boot Menu")
+                    # Root starts on the discovered option: BIOS Setup, then Continue Boot.
+                    screen("\x1b[B")
+                    screen("\x1b[B", ">   Continue Boot")
                     actions.append({"key": "Enter", "expect": f"BDSTEST PASS: {case} phase={phase}"})
                     child.send("\r")
                 if case in ("return-menu", "failure-menu"):
@@ -233,11 +266,28 @@ class Runner:
             assertions += ["BDSTEST fixture: second ESP and non-ESP FAT both visible"]
         if case == "osindications-menu":
             assertions += ["UEFI Boot Menu", "BIOS Setup >", "Boot Order", "Boot Entries", "BDSTEST OsIndications: 0x9 -> 0x8"]
+        if case in FASTBOOT_CASES:
+            seeded = "0x8000000000000009" if case == "osindications-fastboot-setup" else "0x8000000000000008"
+            # The USB device protocol line is FastbootInitialize() bailing out on the
+            # protocol stock QEMU lacks: proof the fastboot entry point itself ran.
+            assertions += ["FASTBOOT MODE", "Fastboot Build Info:", "couldnt find USB device protocol",
+                           "UEFI Boot Menu", f"BDSTEST OsIndications: {seeded} -> 0x8"]
+            if case == "osindications-fastboot-setup":
+                assertions += ["Entering BIOS Setup", "BIOS Setup"]
         if phase == 2:
             assertions += ["BDSTEST NV VERIFIED: BootOrder/Boot#### unchanged; BootNext absent", "ESP loader already registered"]
         missing = [assertion for assertion in assertions if assertion.lower() not in text.lower()]
         if missing:
             error = (error + "\n" if error else "") + "Missing assertions: " + repr(missing)
+        if case in FASTBOOT_CASES:
+            # Serial screen order: fastboot, then the Boot Menu, with the
+            # also-requested BIOS Setup between them when it was seeded.
+            order = [text.find("FASTBOOT MODE")]
+            if case == "osindications-fastboot-setup":
+                order.append(text.find("Entering BIOS Setup"))
+            order.append(text.find("UEFI Boot Menu"))
+            if text.count("FASTBOOT MODE") != 1 or -1 in order or order != sorted(order):
+                error = (error + "\n" if error else "") + "Requested fastboot did not run exactly once, before the menus"
         if "BDSTEST FAIL:" in text:
             error = (error + "\n" if error else "") + "Payload/launcher reported FAIL"
         if text.count("BdsApp: application BDS core starting") != 1:
