@@ -73,7 +73,25 @@ driver is not included. Configuration still lives in the FAT container beginning
 not boot discovery. The leading MiB is reserved for the raw BDS EFI image, and the
 build rejects a BdsApp image that would overlap the container. An absent optional
 container allows boot without its configuration; a known configuration or
-certificate read error must not silently turn a configured policy off.
+certificate read error must not silently turn a configured policy off. The
+container is mounted by the firmware's own Disk I/O, Unicode Collation and FAT
+drivers; none of them is linked into BdsApp.
+
+**ACPI tables** come from `CONFIG\ACPI` in that container: every file is one
+ACPI table, published through the edk2 AcpiTableDxe embedded in BdsApp, which
+provides `EFI_ACPI_TABLE_PROTOCOL` and `EFI_ACPI_SDT_PROTOCOL`. Where the
+firmware carries an ACPI table provider of its own, it is taken down first, so
+the OS gets only the container's tables; the first installed table replaces
+the firmware RSDP in the EFI configuration table. A missing or empty directory
+leaves ACPI alone. Tables are loaded lazily, once per session and right before
+something is launched (the BootNext/BootOrder pass, a manually started entry, a
+file from the browser, an EFI image handed to fastboot), never during platform
+initialization: a bad `CONFIG\ACPI` cannot take the key window or the Boot Menu
+away, so empty the folder through the config-container export and continue. A
+file that is not a table is reported and skipped; AcpiTableDxe rejects a header
+Length that differs from the file size and recomputes checksums. Nothing in the
+ACPI path returns a status to its caller, and a failed `ASSERT` anywhere in
+BdsApp is reported and execution goes on instead of looping.
 
 BdsApp is launched by ABL and its entry point never returns. Exhausted boot
 attempts and returning boot applications lead back to Boot Menu. There is no

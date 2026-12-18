@@ -1,0 +1,68 @@
+## @file
+#  Static-library flavour of AcpiTableDxe.
+#
+#  Same sources as MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf,
+#  copied verbatim, exported as a library class so a UEFI application can
+#  link it in and call InitializeAcpiTableDxe () directly. The entry point
+#  installs EFI_ACPI_TABLE_PROTOCOL (and EFI_ACPI_SDT_PROTOCOL when
+#  PcdInstallAcpiSdtProtocol is set) on a new handle; nothing reaches the EFI
+#  configuration table until the first InstallAcpiTable () call.
+#
+#  The PCDs keep their MdeModulePkg.dec defaults unless the DSC overrides them;
+#  see MainlineBootPkg.dsc for PcdInstallAcpiSdtProtocol and
+#  PcdAcpiExposedTableVersions.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = AcpiTableDxeLib
+  FILE_GUID                      = CF0368EE-A145-487F-9061-ADEC653315AA
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = AcpiTableDxeLib
+
+[Sources]
+  AcpiTableProtocol.c
+  AcpiTable.h
+  AcpiTable.c
+  AcpiSdt.h
+  AcpiSdt.c
+  Aml.c
+  AmlString.c
+  AmlOption.c
+  AmlChild.c
+  AmlNamespace.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  UefiBootServicesTableLib
+  MemoryAllocationLib
+  BaseMemoryLib
+  UefiLib
+  DebugLib
+  BaseLib
+  PcdLib
+
+[Guids]
+  gEfiAcpi10TableGuid
+  gEfiAcpiTableGuid
+
+[FeaturePcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdInstallAcpiSdtProtocol
+
+[Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiDefaultOemId
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiDefaultOemTableId
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiDefaultOemRevision
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiDefaultCreatorId
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiDefaultCreatorRevision
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiExposedTableVersions
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid
+  gEfiAcpiSdtProtocolGuid

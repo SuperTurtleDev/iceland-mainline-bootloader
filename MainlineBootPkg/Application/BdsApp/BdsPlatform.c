@@ -175,10 +175,9 @@ PlatformBdsInit (
       DEBUG ((DEBUG_ERROR, "BDS: partition enumeration failed: %r\n", Status));
     }
 
-    Status = SfbStartFatStack ();
-    if (EFI_ERROR (Status)) {
-      DEBUG ((DEBUG_ERROR, "BDS: FAT support initialization failed: %r\n", Status));
-    }
+    // The firmware carries the whole FAT stack; connect it so Disk I/O and
+    // FAT bind to the config container and the USB storage chain.
+    SfbConnectAll ();
 
     Status = SfbConfigStoreMount ();
     if (EFI_ERROR (Status)) {
@@ -194,6 +193,9 @@ PlatformBdsInit (
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_ERROR, "BDS: standard boot discovery failed: %r\n", Status));
     }
+
+    // A fastboot `boot` of an EFI image loads ACPI first, like every launch.
+    gFastbootChainloadHook = BdsAcpiLoadConfig;
 
     mInitialized = TRUE;
   }

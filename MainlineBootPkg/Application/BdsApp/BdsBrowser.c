@@ -677,7 +677,7 @@ BdsRunFileBrowser (
   SfbShowEnteringScreen (L"File Browser");
 
   /* Media may have been inserted since the loader started. */
-  SfbStartFatStack ();
+  SfbConnectAll ();
 
   // Includes removable media and the original mounted FAT config container.
   Status = SfbLocateVolumes (&Volumes, &VolumeCount);

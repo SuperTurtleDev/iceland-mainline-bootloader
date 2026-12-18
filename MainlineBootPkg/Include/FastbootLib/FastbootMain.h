@@ -75,6 +75,20 @@ FastbootInitialize (
   );
 
 /*
+ * Optional, set by the application that hosts fastboot. Runs right before a
+ * command starts an EFI image it was handed (the EFI payload of `boot`), the
+ * moment the host loads what an OS needs before any other launch. NULL in the
+ * standalone fastboot test front-end.
+ */
+typedef
+VOID
+(*FASTBOOT_CHAINLOAD_HOOK) (
+  VOID
+  );
+
+extern FASTBOOT_CHAINLOAD_HOOK  gFastbootChainloadHook;
+
+/*
  * Ask the fastboot loop to end and hand control back to the boot menu. Safe to
  * call from a command handler: the loop observes the request after the current
  * USB event has been serviced, so an in-flight response still completes.

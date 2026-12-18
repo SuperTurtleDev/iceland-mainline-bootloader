@@ -3225,6 +3225,10 @@ CmdBoot (
     FastbootOkay ("Booting EFI image...");
     FastbootUsbDeviceStop ();
 
+    if (gFastbootChainloadHook != NULL) {
+      gFastbootChainloadHook ();
+    }
+
     BootEfiImage (EfiData, EfiSize);
     return;
   }

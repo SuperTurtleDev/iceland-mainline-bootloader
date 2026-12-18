@@ -565,6 +565,7 @@ BdsBootFile (
   // Manual browser launch is transient: do not create a Boot#### variable or
   // invoke this old boot manager's variable-normalizing transient fallback.
   SfbShowBootingScreen (Description, TRUE);
+  BdsAcpiLoadConfig ();
   ImageHandle = NULL;
   Status      = gBS->LoadImage (FALSE, gBdsImageHandle, Option.FilePath, NULL, 0, &ImageHandle);
   if (EFI_ERROR (Status)) {

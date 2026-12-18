@@ -70,8 +70,7 @@
   SecurityManagementLib|MdeModulePkg/Library/DxeSecurityManagementLib/DxeSecurityManagementLib.inf
   TpmMeasurementLib|MdeModulePkg/Library/TpmMeasurementLibNull/TpmMeasurementLibNull.inf
   SfbMemFixupLib|MainlineBootPkg/Library/SfbMemFixupLib/SfbMemFixupLib.inf
-  DiskIoDxeLib|MainlineBootPkg/Library/DiskIoDxeLib/DiskIoLib.inf
-  UnicodeCollationEngLib|MainlineBootPkg/Library/UnicodeCollationEngLib/EnglishLib.inf
+  AcpiTableDxeLib|MainlineBootPkg/Library/AcpiTableDxeLib/AcpiTableLib.inf
   FastbootLib|MainlineBootPkg/Library/CanoeFastbootLib/CanoeFastbootLib.inf
   UefiVariableCommandsLib|MainlineBootPkg/Library/UefiVariableCommandsLib/UefiVariableCommandsLib.inf
   RngLib|MdePkg/Library/BaseRngLibNull/BaseRngLibNull.inf
@@ -99,13 +98,24 @@
   GCC:*_*_*_CC_FLAGS      = -DMAINLINE_REMOVE_CARVEOUT=1
   !endif
 
+[PcdsFeatureFlag.common]
+  # The embedded AcpiTableDxe installs EFI_ACPI_SDT_PROTOCOL as well.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdInstallAcpiSdtProtocol|TRUE
+
 [PcdsFixedAtBuild.common]
   # DEBUG_ASSERT_ENABLED 0x01 | DEBUG_PRINT_ENABLED 0x02 | DEBUG_CODE_ENABLED 0x04
-  # CLEAR_MEMORY_ENABLED 0x08 | ASSERT_DEADLOOP_ENABLED 0x20
-  gEfiMdePkgTokenSpaceGuid.PcdDebugPropertyMask|0x2f
+  # CLEAR_MEMORY_ENABLED 0x08. ASSERT_DEADLOOP_ENABLED is deliberately absent:
+  # a failed ASSERT is reported and execution goes on; an application that
+  # spins here never gives the console back.
+  gEfiMdePkgTokenSpaceGuid.PcdDebugPropertyMask|0x0f
   # DEBUG_ERROR | DEBUG_INFO | DEBUG_WARN | DEBUG_INIT | DEBUG_LOAD | DEBUG_FS
   gEfiMdePkgTokenSpaceGuid.PcdDebugPrintErrorLevel|0x8000004F
   gEfiMdePkgTokenSpaceGuid.PcdReportStatusCodePropertyMask|0x06
+  # The embedded AcpiTableDxe exposes ACPI 2.0 through 5.0 tables (XSDT only).
+  # The DEC default 0x3E includes 1.0B as well in this edk2, which numbers the
+  # versions 1_0B = (1 << 1): that forces every table below 4 GiB and
+  # publishes an RSDT next to the XSDT.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiExposedTableVersions|0x3C
 
 [Components.common]
   MainlineBootPkg/Application/TestBootApp/TestBootApp.inf

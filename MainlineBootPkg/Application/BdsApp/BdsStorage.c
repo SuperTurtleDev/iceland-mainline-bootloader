@@ -1,18 +1,18 @@
 /*
- * FAT volume support adapted from Canoe SuperFbFat for application-mode BDS.
+ * Volume connection for application-mode BDS, adapted from the Canoe
+ * SuperFbFat support.
  *
- * FAT file systems come from the platform firmware's own FAT driver. The
- * DiskIoDxe and English Unicode Collation support are linked into this
- * application as static libraries: their entry points
- * are invoked here by hand rather than by the DXE dispatcher, then a
- * connection pass binds them to the Block I/O handles the platform published.
+ * The complete FAT stack - Disk I/O, English Unicode Collation and the FAT
+ * driver - comes from the platform firmware. None of it is linked into this
+ * application: a connection pass binds the firmware's drivers to the Block
+ * I/O handles the platform published, and SfbConfigStore connects the config
+ * container's own handle the same way.
  *
  * Copyright (c) 2026, contributors to the canoe ABL tree.
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #include "BdsMenu.h"
-#include "BdsApp.h"
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -25,47 +25,6 @@
 #include <IndustryStandard/PeImage.h>
 #include <Protocol/BlockIo.h>
 #include <Protocol/DevicePath.h>
-
-/*
- * Entry points of the statically linked drivers. Declared locally because the
- * headers that carry them are module-private to their own packages.
- */
-EFI_STATUS
-EFIAPI
-InitializeUnicodeCollationEng (
-  IN EFI_HANDLE        ImageHandle,
-  IN EFI_SYSTEM_TABLE  *SystemTable
-  );
-
-EFI_STATUS
-EFIAPI
-InitializeDiskIo (
-  IN EFI_HANDLE        ImageHandle,
-  IN EFI_SYSTEM_TABLE  *SystemTable
-  );
-
-// Driver bindings need their own handle; the BDS application stays resident.
-STATIC EFI_GUID  mSfbDriverTagGuid = {
-  0x7b41c0de, 0x2f95, 0x4a18,
-  { 0x9c,     0x6d,   0x3e,  0x08,0xb7, 0x52, 0xd1, 0x64 }
-};
-
-STATIC BOOLEAN  mSfbFatStackStarted = FALSE;
-
-STATIC
-EFI_STATUS
-SfbCreateDriverHandle (
-  OUT EFI_HANDLE  *Handle
-  )
-{
-  *Handle = NULL;
-  return gBS->InstallProtocolInterface (
-                Handle,
-                &mSfbDriverTagGuid,
-                EFI_NATIVE_INTERFACE,
-                NULL
-                );
-}
 
 /*
  * Recursively connect every controller in the system.
@@ -109,42 +68,6 @@ SfbConnectAll (
     ));
 
   FreePool (Handles);
-}
-
-EFI_STATUS
-SfbStartFatStack (
-  VOID
-  )
-{
-  EFI_STATUS  Status;
-  EFI_HANDLE  DiskIoHandle;
-
-  if (mSfbFatStackStarted) {
-    SfbConnectAll ();
-    return EFI_SUCCESS;
-  }
-
-  // Do not retry partially installed libraries on this application handle.
-  mSfbFatStackStarted = TRUE;
-  Status              = InitializeUnicodeCollationEng (gBdsImageHandle, gST);
-  if (EFI_ERROR (Status)) {
-    DEBUG ((DEBUG_ERROR, "BDS: Unicode Collation init failed: %r\n", Status));
-    return Status;
-  }
-
-  Status = SfbCreateDriverHandle (&DiskIoHandle);
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  Status = InitializeDiskIo (DiskIoHandle, gST);
-  if (EFI_ERROR (Status)) {
-    DEBUG ((DEBUG_ERROR, "BDS: Disk I/O driver init failed: %r\n", Status));
-    return Status;
-  }
-
-  SfbConnectAll ();
-  return EFI_SUCCESS;
 }
 
 STATIC

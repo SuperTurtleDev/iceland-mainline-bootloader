@@ -21,8 +21,7 @@
   SfbMemFixupLib|Include/Library/SfbMemFixup.h
   FastbootLib|Include/FastbootLib/FastbootMain.h
   UefiVariableCommandsLib|Include/Library/UefiVariableCommandsLib.h
-  DiskIoDxeLib|Library/DiskIoDxeLib/DiskIo.h
-  UnicodeCollationEngLib|Library/UnicodeCollationEngLib/UnicodeCollationEng.h
+  AcpiTableDxeLib|Include/Library/AcpiTableDxeLib.h
 
 [Guids]
   gMainlineBootVariableGuid = { 0xae98d750, 0xef2e, 0x49de, { 0x9a, 0x7d, 0xad, 0x80, 0x8e, 0x1b, 0xe1, 0x27 } }

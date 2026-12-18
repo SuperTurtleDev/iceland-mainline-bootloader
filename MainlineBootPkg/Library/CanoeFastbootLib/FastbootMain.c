@@ -100,6 +100,8 @@ found at
 static FastbootDeviceData         Fbd;
 static USB_DEVICE_DESCRIPTOR_SET  DescSet;
 
+FASTBOOT_CHAINLOAD_HOOK  gFastbootChainloadHook;
+
 STATIC
 CONST
 struct {

@@ -22,6 +22,7 @@
   BdsSetup.h
   BdsBrowser.c
   BdsStorage.c
+  BdsAcpi.c
   BdsEntries.c
   BdsEntries.h
   BdsUsbDisk.c
@@ -53,8 +54,7 @@
   SfbConfigStoreLib
   BdsSecurityLib
   SfbMemFixupLib
-  UnicodeCollationEngLib
-  DiskIoDxeLib
+  AcpiTableDxeLib
 
 [Guids]
   gEfiGlobalVariableGuid
@@ -79,10 +79,11 @@
   gEfiPartitionRecordGuid
   gEfiSimpleFileSystemProtocolGuid
   gEfiBlockIoProtocolGuid
-  gEfiDiskIoProtocolGuid
   gEfiUsb2HcProtocolGuid
   gEfiPciIoProtocolGuid
   gEfiUsbIoProtocolGuid
   gEfiSecurityArchProtocolGuid
   gEfiSecurity2ArchProtocolGuid
   gEfiResetReasonProtocolGuid
+  gEfiAcpiTableProtocolGuid
+  gEfiAcpiSdtProtocolGuid

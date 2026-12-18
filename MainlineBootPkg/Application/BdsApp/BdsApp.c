@@ -1003,6 +1003,10 @@ BdsBootLoadOption (
     return EFI_INVALID_PARAMETER;
   }
 
+  // A manual start from the Boot Menu or BIOS Setup arrives here directly;
+  // the sequence has loaded already and this returns at once.
+  BdsAcpiLoadConfig ();
+
   // An exact registered option prevents EfiBootManagerBoot's internal fallback
   // to GetLoadOptions(), which in this library revision prunes bad BootOrder
   // entries and can assert when every referenced option is malformed.
@@ -1077,6 +1081,11 @@ BdsRunBootSequence (
     DEBUG ((DEBUG_INFO, "BdsApp: platform requested menu; automatic boot deferred\n"));
     return EFI_ABORTED;
   }
+
+  // ACPI tables are loaded here, right before the first launch, and never
+  // during platform initialization: the key window and the menu stay
+  // reachable whatever CONFIG\ACPI holds.
+  BdsAcpiLoadConfig ();
 
   mSequenceRunning = TRUE;
   Result           = EFI_NOT_FOUND;

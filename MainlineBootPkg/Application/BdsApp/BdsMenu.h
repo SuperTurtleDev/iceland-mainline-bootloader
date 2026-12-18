@@ -40,11 +40,6 @@ BdsRunBootMenu (
   VOID
   );
 
-EFI_STATUS
-SfbStartFatStack (
-  VOID
-  );
-
 // Enumerate standard SFS handles, including USB and the mounted FAT container.
 EFI_STATUS
 SfbLocateVolumes (
